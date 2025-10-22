@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>.mrm. — بوتات / Bots</title>
+  <style>
+    :root{
+      --bg:#070707;
+      --neon:#00ff66;
+      --neon-2:#00cc99;
+      --accent:#00ff66;
+      --muted:#9bdca6;
+      --glass: rgba(0,0,0,0.55);
+      --glass-2: rgba(0,0,0,0.45);
+      --red: #ff4d4d;
+    }
+    /* Reset */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      background:linear-gradient(180deg, #020202 0%, #0a0a0a 60%);
+      color:var(--neon);
+      font-family: "Courier New", Courier, monospace;
+      overflow:hidden;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Matrix canvas behind everything */
+    #matrix {
+      position:fixed;
+      inset:0;
+      z-index:0;
+      mix-blend-mode:screen;
+      opacity:0.25;
+      filter:blur(0.6px);
+    }
+
+    /* Main container */
+    .wrap{
+      position:relative;
+      z-index:2;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:18px;
+      padding:30px 20px;
+    }
+
+    /* Header / logo */
+    .topbar{
+      width:100%;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      max-width:1100px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:14px;
+    }
+    .logo{
+      font-size:56px;
+      letter-spacing:6px;
+      color:var(--neon);
+      text-shadow:
+        0 0 6px rgba(0,255,102,0.25),
+        0 0 18px rgba(0,255,102,0.12),
+        0 0 30px rgba(0,204,153,0.06);
+      opacity:0.95;
+      position:relative;
+      transform:translateZ(0);
+    }
+    /* Glitch effect */
+    .logo.glitch::before,
+    .logo.glitch::after{
+      content:'.mrm.';
+      position:absolute;
+      left:0;top:0;
+      width:100%;height:100%;
+      clip-path: inset(0 0 0 0);
+      opacity:0.7;
+    }
+    .logo.glitch::before{
+      color:var(--neon-2);
+      transform:translate(4px,-3px);
+      mix-blend-mode:screen;
+      filter:blur(0.6px);
+      animation:glitch-1 2.6s infinite linear;
+    }
+    .logo.glitch::after{
+      color:rgba(255,60,120,0.6);
+      transform:translate(-3px,2px);
+      mix-blend-mode:screen;
+      filter:blur(0.4px);
+      animation:glitch-2 3.2s infinite linear;
+    }
+    @keyframes glitch-1{
+      0%{clip-path:inset(0 0 85% 0)}
+      10%{clip-path:inset(10% 0 72% 0)}
+      20%{clip-path:inset(40% 0 40% 0)}
+      30%{clip-path:inset(10% 0 60% 0)}
+      40%{clip-path:inset(0 0 78% 0)}
+      50%{clip-path:inset(70% 0 0 0)}
+      60%{clip-path:inset(30% 0 35% 0)}
+      100%{clip-path:inset(0 0 85% 0)}
+    }
+    @keyframes glitch-2{
+      0%{clip-path:inset(80% 0 0 0)}
+      20%{clip-path:inset(55% 0 10% 0)}
+      40%{clip-path:inset(10% 0 50% 0)}
+      60%{clip-path:inset(0 0 80% 0)}
+      80%{clip-path:inset(40% 0 30% 0)}
+      100%{clip-path:inset(80% 0 0 0)}
+    }
+
+    /* small tagline */
+    .tag{
+      font-size:14px;
+      color:var(--muted);
+      opacity:0.9;
+    }
+
+    /* Language / nav */
+    .controls{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .lang-btn{
+      background:transparent;
+      border:1px solid rgba(0,255,102,0.12);
+      color:var(--neon);
+      padding:6px 10px;
+      border-radius:6px;
+      cursor:pointer;
+      transition:all .18s;
+      font-size:13px;
+    }
+    .lang-btn.active{
+      background:linear-gradient(90deg, rgba(0,255,102,0.06), rgba(0,204,153,0.03));
+      box-shadow:0 0 10px rgba(0,255,102,0.06);
+      transform:translateY(-2px);
+    }
+
+    /* main card */
+    .card{
+      width:100%;
+      max-width:1100px;
+      background:linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.6));
+      border:1px solid rgba(0,255,102,0.06);
+      padding:28px;
+      border-radius:12px;
+      box-shadow:0 8px 40px rgba(0,0,0,0.6);
+      backdrop-filter: blur(6px);
+      display:flex;
+      gap:20px;
+      align-items:flex-start;
+    }
+
+    .left{
+      width:56%;
+      min-height:220px;
+    }
+    .right{
+      width:44%;
+      min-height:220px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* description box (shows short placeholder but not long text) */
+    .desc-box{
+      background:linear-gradient(90deg, rgba(0,0,0,0.42), rgba(0,0,0,0.28));
+      border:1px solid rgba(0,255,102,0.04);
+      padding:18px;
+      border-radius:10px;
+      color:var(--muted);
+      box-shadow: inset 0 0 24px rgba(0,255,102,0.02);
+      min-height:120px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap:8px;
+    }
+    .desc-title{font-size:18px;color:var(--neon);margin-bottom:6px}
+    .desc-text{
+      font-size:14px;
+      opacity:0.9;
+      line-height:1.5;
+    }
+    /* subtle animated "empty" placeholder lines (so "من غير ماتكتب وصف" style) */
+    .placeholder-lines{
+      display:flex;
+      gap:6px;
+      align-items:center;
+      margin-top:8px;
+    }
+    .line{
+      height:10px;
+      background:linear-gradient(90deg,var(--neon)10%, rgba(255,255,255,0.03) 30%);
+      opacity:0.12;
+      border-radius:6px;
+      animation:scan 1.6s linear infinite;
+    }
+    .line.l1{width:80%}
+    .line.l2{width:60%;animation-delay:0.1s}
+    .line.l3{width:40%;animation-delay:0.2s}
+
+    @keyframes scan{
+      0%{opacity:0.06; transform:translateX(-6px)}
+      50%{opacity:0.22; transform:translateX(0)}
+      100%{opacity:0.06; transform:translateX(6px)}
+    }
+
+    /* buttons area */
+    .actions{
+      display:flex;
+      gap:12px;
+      margin-top:12px;
+      flex-wrap:wrap;
+    }
+    .btn{
+      background:linear-gradient(180deg, rgba(0,255,102,0.12), rgba(0,255,102,0.05));
+      border:1px solid rgba(0,255,102,0.12);
+      color:var(--neon);
+      padding:10px 14px;
+      border-radius:8px;
+      cursor:pointer;
+      font-size:15px;
+      transition:all .16s;
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+    }
+    .btn:hover{transform:translateY(-4px); box-shadow:0 10px 30px rgba(0,255,102,0.04)}
+    .btn.secondary{background:transparent;border:1px dashed rgba(0,255,102,0.06); color:var(--muted)}
+    .btn.red{background:linear-gradient(180deg,#ff4d4d14,#ff4d4d06); border-color: rgba(255,77,77,0.08); color:var(--red)}
+
+    /* sections (single page sections) */
+    .section-wrap{width:100%; margin-top:10px; display:grid; gap:12px}
+    .panel{
+      background:var(--glass-2);
+      border:1px solid rgba(0,255,102,0.03);
+      padding:18px;
+      border-radius:10px;
+      color:var(--muted);
+      display:none;
+    }
+    .panel.active{display:block}
+
+    /* links look */
+    a.link{
+      color:var(--neon);
+      text-decoration:none;
+      border-bottom:1px dashed rgba(0,255,102,0.06);
+    }
+
+    /* footer BY on bottom-left */
+    .by{
+      position:fixed;
+      left:12px;
+      bottom:12px;
+      z-index:3;
+      color:var(--neon);
+      font-size:13px;
+      opacity:0.95;
+    }
+
+    /* responsive */
+    @media (max-width:920px){
+      .card{flex-direction:column}
+      .left,.right{width:100%}
+      .logo{font-size:44px}
+    }
+    @media (max-width:520px){
+      .logo{font-size:34px}
+      .tag{display:none}
+      .controls{gap:6px}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MATRIX CANVAS -->
+  <canvas id="matrix"></canvas>
+
+  <div class="wrap" role="main">
+
+    <div class="topbar">
+      <div class="brand" aria-hidden="false">
+        <div class="logo glitch" id="brandLogo">.mrm.</div>
+        <div>
+          <div class="tag" id="tagline" data-ar="بيع بوتات احترافية" data-en="Professional bots for tasks">بيع بوتات احترافية</div>
+        </div>
+      </div>
+
+      <div class="controls" role="navigation" aria-label="site controls">
+        <button class="lang-btn active" id="btnAR" data-lang="ar">العربية</button>
+        <button class="lang-btn" id="btnEN" data-lang="en">English</button>
+      </div>
+    </div>
+
+    <div class="card" role="region" aria-label="main card">
+      <div class="left">
+        <div class="desc-box" aria-live="polite">
+          <div class="desc-title" data-i18n="descTitle">وصف البوتات</div>
+          <!-- user asked "من غير ماتكتب وصف" — show stylized placeholder lines instead of long text -->
+          <div class="desc-text" id="descText" data-ar="هنا تجد بوتات مُصمّمة للاستخدامات المختلفة. اضغط اشترِ لمعرفة طرق الشراء." data-en="Find bots tailored for different tasks. Click Buy to see purchase options.">
+            <!-- We'll fill via JS so switching language works -->
+          </div>
+
+          <div class="placeholder-lines" aria-hidden="true">
+            <div class="line l1"></div>
+            <div class="line l2"></div>
+            <div class="line l3"></div>
+          </div>
+
+          <div class="actions" style="margin-top:14px;">
+            <button class="btn" id="homeBtn" data-i18n="homeBtn">الرئيسية</button>
+            <button class="btn" id="buyBtn" data-i18n="buyBtn">شراء البوتات</button>
+            <button class="btn secondary" id="contactBtn" data-i18n="contactBtn">تواصل معي</button>
+            <button class="btn red" id="helpBtn" data-i18n="helpBtn">سيرفر المساعدة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="right" aria-hidden="false">
+        <div style="width:100%;text-align:center">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px" data-i18n="quick">روابط سريعة / Quick Links</div>
+          <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+            <a class="btn" id="discordPersonal" href="https://discord.com/users/mrm.799" target="_blank" rel="noopener noreferrer">Discord • mrm.799</a>
+            <a class="btn" id="discordServer" href="https://discord.gg/EnUTcdejY5" target="_blank" rel="noopener noreferrer">ASTRO • Server</a>
+            <a class="btn" id="instagram" href="https://www.instagram.com/rou_ma799/?utm_source=ig_web_button_share_sheet" target="_blank" rel="noopener noreferrer">Instagram • rou_ma799</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Single-page panels -->
+    <div class="section-wrap" style="max-width:1100px;width:100%">
+
+      <!-- Home panel -->
+      <div id="panel-home" class="panel active" aria-live="polite">
+        <h3 data-i18n="homeTitle">الرئيسية</h3>
+        <p id="homePara" data-ar="مرحبًا! اضغط على (شراء البوتات) لرؤية طرق الشراء." data-en="Welcome! Click (Buy Bots) to view purchase options."></p>
+      </div>
+
+      <!-- Buy panel -->
+      <div id="panel-buy" class="panel" aria-live="polite">
+        <h3 data-i18n="buyTitle">صفحة الشراء</h3>
+        <p id="buyPara" data-ar="لاختيار طريقة الشراء، استخدم الروابط التالية:" data-en="Choose a purchase method using the links below:"></p>
+        <ul style="margin-top:8px;color:var(--muted);list-style:none;padding:0;display:flex;flex-direction:column;gap:8px">
+          <li><a class="link" id="buyDiscord" href="https://discord.com/users/mrm.799" target="_blank">Discord • mrm.799</a></li>
+          <li><a class="link" id="buyServer" href="https://discord.gg/EnUTcdejY5" target="_blank">ASTRO Server • Support & purchase</a></li>
+          <li><a class="link" id="buyInsta" href="https://www.instagram.com/rou_ma799/?utm_source=ig_web_button_share_sheet" target="_blank">Instagram • rou_ma799</a></li>
+        </ul>
+      </div>
+
+      <!-- Contact panel -->
+      <div id="panel-contact" class="panel" aria-live="polite">
+        <h3 data-i18n="contactTitle">صفحة التواصل</h3>
+        <p id="contactPara" data-ar="تواصل مباشرة عبر الروابط التالية:" data-en="Contact directly using the links below:"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+          <a class="link" href="https://discord.com/users/mrm.799" target="_blank">Discord • mrm.799</a>
+          <a class="link" href="https://www.instagram.com/rou_ma799/?utm_source=ig_web_button_share_sheet" target="_blank">Instagram • rou_ma799</a>
+        </div>
+      </div>
+
+      <!-- Help / ASTRO server panel -->
+      <div id="panel-help" class="panel" aria-live="polite">
+        <h3 data-i18n="helpTitle">سيرفر ASTRO للمساعدة</h3>
+        <p id="helpPara" data-ar="انضم للسيرفر للمساعدة، أسئلة الشراء، ودعم فني." data-en="Join the server for help, purchase questions, and technical support."></p>
+        <div style="margin-top:10px">
+          <a class="link" href="https://discord.gg/EnUTcdejY5" target="_blank">ASTRO • https://discord.gg/EnUTcdejY5</a>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="by">BY: Madjid</div>
+
+  <script>
+    /* ---------- language handling ---------- */
+    const langButtons = { ar: document.getElementById('btnAR'), en: document.getElementById('btnEN') };
+    let currentLang = 'ar';
+
+    function setLang(lang){
+      currentLang = lang;
+      // dir
+      if(lang === 'ar'){ document.documentElement.lang='ar'; document.documentElement.dir='rtl'; }
+      else { document.documentElement.lang='en'; document.documentElement.dir='ltr'; }
+
+      // toggle active class
+      Object.keys(langButtons).forEach(k => {
+        langButtons[k].classList.toggle('active', k===lang);
+      });
+
+      // populate text nodes (elements with data-ar/data-en or data-i18n)
+      document.querySelectorAll('[data-ar]').forEach(el=>{
+        if(currentLang === 'ar') el.textContent = el.getAttribute('data-ar');
+        else el.textContent = el.getAttribute('data-en') || el.getAttribute('data-ar');
+      });
+
+      // elements using data-i18n keep same string but we provide both via dataset in markup
+      // Some elements use id with data attributes
+      // update description text separately too
+      const desc = document.getElementById('descText');
+      desc.textContent = (currentLang === 'ar') ? desc.getAttribute('data-ar') : desc.getAttribute('data-en');
+
+      // update small tagline
+      const tg = document.getElementById('tagline');
+      tg.textContent = (currentLang === 'ar') ? tg.getAttribute('data-ar') : tg.getAttribute('data-en');
+    }
+
+    langButtons.ar.addEventListener('click', ()=>setLang('ar'));
+    langButtons.en.addEventListener('click', ()=>setLang('en'));
+    // initialize
+    setLang('ar');
+
+    /* ---------- panel navigation ---------- */
+    const panels = {
+      home: document.getElementById('panel-home'),
+      buy: document.getElementById('panel-buy'),
+      contact: document.getElementById('panel-contact'),
+      help: document.getElementById('panel-help')
+    };
+
+    function showPanel(name){
+      Object.values(panels).forEach(p => p.classList.remove('active'));
+      const sel = panels[name];
+      if(sel) sel.classList.add('active');
+      // scroll into view so mobile users see it
+      sel.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    // buttons
+    document.getElementById('homeBtn').addEventListener('click', ()=> showPanel('home'));
+    document.getElementById('buyBtn').addEventListener('click', ()=> showPanel('buy'));
+    document.getElementById('contactBtn').addEventListener('click', ()=> showPanel('contact'));
+    document.getElementById('helpBtn').addEventListener('click', ()=> showPanel('help'));
+
+    /* ---------- MATRIX RAIN ---------- */
+    // classic matrix effect
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = innerWidth;
+    let h = canvas.height = innerHeight;
+    const letters = "abcdefghijklmnopqrstuvwxyz0123456789شسلذتهدبواأإئءرلاىآصضفقغعهوخظطيكمنب".split('');
+    const fontSize = 14;
+    const columns = Math.floor(w / fontSize);
+    const drops = Array(columns).fill(0);
+
+    function matrixLoop(){
+      ctx.fillStyle = 'rgba(0,0,0,0.06)';
+      ctx.fillRect(0,0,w,h);
+      ctx.font = fontSize + 'px monospace';
+      for(let i=0;i<drops.length;i++){
+        const text = letters[Math.floor(Math.random()*letters.length)];
+        ctx.fillStyle = (Math.random()>0.92) ? '#bdfdb7' : '#00994d';
+        ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+        if(drops[i]*fontSize > h && Math.random()>0.975) drops[i]=0;
+        drops[i]++;
+      }
+      requestAnimationFrame(matrixLoop);
+    }
+
+    matrixLoop();
+
+    addEventListener('resize', ()=>{
+      w = canvas.width = innerWidth;
+      h = canvas.height = innerHeight;
+      const newCols = Math.floor(w / fontSize);
+      drops.length = newCols;
+      for(let i=0;i<drops.length;i++) if(!drops[i]) drops[i]=0;
+    });
+
+    /* ---------- small interaction: neon blink on hover ---------- */
+    document.querySelectorAll('.btn, .link').forEach(el=>{
+      el.addEventListener('mouseenter', ()=> {
+        el.style.boxShadow = '0 8px 30px rgba(0,255,102,0.06)';
+      });
+      el.addEventListener('mouseleave', ()=> {
+        el.style.boxShadow = '';
+      });
+    });
+
+    /* Accessibility: focus outlines */
+    document.addEventListener('keydown', (e) => {
+      if(e.key === 'Tab') document.body.classList.add('show-focus');
+    });
+
+    /* End of script */
+  </script>
+
+</body>
+</html>
+
+
+
+
+
+
